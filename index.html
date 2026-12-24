@@ -23,6 +23,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud"></div>
+<button id="pz" aria-label="Pause" style="display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:12px;padding:10px 16px">❚❚ Pause</button>
 <div id="pad" style="display:none"><button data-d="-1" style="left:16px" aria-label="Steer left">◀</button><button data-d="1" style="right:16px" aria-label="Steer right">▶</button></div>
 <div id="menu"><h1 id="t">Night Chase</h1><p id="m">Escape the police. Make them crash into each other for bonus points. Steer with ← → or A D, or hold the left or right side of the screen.</p><div id="main" class="panel" style="display:grid"><button id="b" class="on">Start driving</button><button id="gb">Cars</button><button id="sb">Settings</button></div>
 <div id="set" class="panel"><label>Volume<input id="vol" type="range" min="0" max="100"></label><label>Brightness<input id="bri" type="range" min="50" max="150"></label><label>Camera<select id="cam"><option value="normal">Top view</option><option value="close">Close up</option><option value="far">Far</option><option value="follow">Follow car</option></select></label><button class="back">Back</button></div>
@@ -67,8 +68,15 @@ addEventListener('pointerdown',e=>device(e.pointerType!='mouse'));
 addEventListener('keydown',e=>{device(false);if(run&&e.key.startsWith('Arrow'))e.preventDefault()});
 addEventListener('contextmenu',e=>e.preventDefault());
 for(const b of document.querySelectorAll('#pad button')){b.onpointerdown=e=>touch[e.pointerId]=+b.dataset.d;b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>delete touch[e.pointerId]}
-function start(){p={x:0,y:0,a:-Math.PI/2};cops=[];bits=[];time=0;score=0;spawn=1;run=true;engine(true);last=performance.now();$('menu').style.display='none';requestAnimationFrame(loop)}
-$('b').onclick=start;
+let paused=false,raf;
+function pause(){if(!run||paused)return;paused=true;cancelAnimationFrame(raf);engine(false);for(const k in keys)keys[k]=false;for(const k in touch)delete touch[k];
+$('t').textContent='Paused';$('m').textContent='Change your settings, then resume.';$('b').textContent='Resume';$('gb').style.display=$('pz').style.display='none';show('main');$('menu').style.display='grid'}
+function resume(){paused=false;$('menu').style.display='none';$('gb').style.display='';$('pz').style.display='block';engine(true);last=performance.now();raf=requestAnimationFrame(loop)}
+$('pz').onclick=pause;
+addEventListener('keydown',e=>{if(e.key=='Escape'||e.key.toLowerCase()=='p')paused?resume():pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+function start(){$('pz').style.display='block';p={x:0,y:0,a:-Math.PI/2};cops=[];bits=[];time=0;score=0;spawn=1;run=true;engine(true);last=performance.now();$('menu').style.display='none';raf=requestAnimationFrame(loop)}
+$('b').onclick=()=>paused?resume():start();
 function boom(o){beep(90,.5,'square');for(let i=0;i<18;i++)bits.push({x:o.x,y:o.y,vx:(Math.random()-.5)*260,vy:(Math.random()-.5)*260,l:.7})}
 function car(o,body,police,monster){x.save();x.translate(o.x,o.y);x.rotate(o.a);
 x.fillStyle='#0006';x.fillRect(-18,-7,40,22);
@@ -112,12 +120,12 @@ if(Math.hypot(o.x-p.x,o.y-p.y)<26)run=false}
 for(let i=0;i<cops.length;i++)for(let j=i+1;j<cops.length;j++){const a=cops[i],b=cops[j];
 if(!a.dead&&!b.dead&&Math.hypot(a.x-b.x,a.y-b.y)<26){a.dead=b.dead=true;boom(a);score+=50;p.boost=3;engine(true)}}
 cops=cops.filter(o=>!o.dead);
-if(!run){engine(false);boom(p);const n=Math.floor(score),was=level();save.total+=n;store();if(n>best){best=n;try{localStorage.setItem('chaseBest',n)}catch(e){}}
+if(!run){$('pz').style.display='none';engine(false);boom(p);const n=Math.floor(score),was=level();save.total+=n;store();if(n>best){best=n;try{localStorage.setItem('chaseBest',n)}catch(e){}}
 setTimeout(()=>{$('t').textContent='Busted!';$('m').textContent='Score '+n+'. Best '+best+'. Level '+level()+(level()>was?'. Level up!':'.');show('main');$('b').textContent='Play again';$('menu').style.display='grid'},700)}
 }
 bits.forEach(b=>{b.x+=b.vx*d;b.y+=b.vy*d;b.l-=d});bits=bits.filter(b=>b.l>0);
 draw();
 $('hud').textContent='Score '+Math.floor(score)+'   Best '+best+(run&&p.boost>0?'   BOOST!':'');
-if(run||bits.length)requestAnimationFrame(loop)}
+if(run||bits.length)raf=requestAnimationFrame(loop)}
 size();p={x:0,y:0,a:-Math.PI/2};cops=[];bits=[];time=0;draw();
 </script></body></html>
