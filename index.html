@@ -22,12 +22,10 @@ select,input{font:inherit;width:60%}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style></head><body>
 <canvas id="c"></canvas>
-<button id="mp" style="display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 200px);right:12px;padding:10px 16px">Map</button>
-<div id="map" style="display:none;position:fixed;inset:0;z-index:5;background:#1d2440"><canvas id="mc"></canvas><button id="mx" style="position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);left:50%;transform:translateX(-50%)">Close map</button></div>
 <div id="hud"></div>
 <button id="pz" aria-label="Pause" style="display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 148px);right:12px;padding:10px 16px">❚❚ Pause</button>
 <div id="pad" style="display:none"><button data-d="-1" style="left:16px" aria-label="Steer left">◀</button><button data-d="1" style="right:16px" aria-label="Steer right">▶</button><button id="br" style="left:50%;transform:translateX(-50%);background:#e8453ccc;font-size:18px">BRAKE</button></div>
-<div id="menu"><h1 id="t">Night Chase</h1><p id="m">Escape the police. Make them crash into each other for bonus points. Steer with ← → or A D, or hold the left or right side of the screen.</p><div id="main" class="panel" style="display:grid"><button id="b" class="on">Start driving</button><button id="gb">Cars</button><button id="mb">Map</button><button id="sb">Settings</button></div>
+<div id="menu"><h1 id="t">Night Chase</h1><p id="m">Escape the police. Make them crash into each other for bonus points. Steer with ← → or A D, or hold the left or right side of the screen.</p><div id="main" class="panel" style="display:grid"><button id="b" class="on">Start driving</button><button id="gb">Cars</button><button id="sb">Settings</button></div>
 <div id="set" class="panel"><label>Volume<input id="vol" type="range" min="0" max="100"></label><label>Brightness<input id="bri" type="range" min="50" max="150"></label><label>Camera<select id="cam"><option value="normal">Top view</option><option value="close">Close up</option><option value="far">Far</option><option value="follow">Follow car</option></select></label><button class="back">Back</button></div>
 <div id="gar" class="panel"><p id="lv"></p><div id="list" class="panel" style="display:grid"></div><button class="back">Back</button></div></div>
 <script>
@@ -77,27 +75,10 @@ function resume(){paused=false;$('menu').style.display='none';$('gb').style.disp
 $('pz').onclick=pause;
 addEventListener('keydown',e=>{if(e.key=='Escape'||e.key.toLowerCase()=='p')paused?resume():pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-let back=false;
-function openMap(){back=run&&!paused;if(back)pause();$('map').style.display='block';
-const m=$('mc'),q=m.getContext('2d'),w=innerWidth,h=innerHeight,d=devicePixelRatio,S=Math.min(w,h)/16,k=S/240;
-m.width=w*d;m.height=h*d;m.style.width=w+'px';m.style.height=h+'px';q.setTransform(d,0,0,d,0,0);
-const X=u=>w/2+(u-p.x)*k,Y=v=>h/2+(v-p.y)*k,col={'Open Sea':'#24607a','Sunset Beach':'#e3cc94','Grey Peaks':'#77736e','Dust Flats':'#c69c63','Green Valley':'#587a45','Lantern City':'#8b8d8c'};
-for(let i=Math.floor((p.x-w/2/k)/240);i<=(p.x+w/2/k)/240;i++)for(let j=Math.floor((p.y-h/2/k)/240);j<=(p.y+h/2/k)/240;j++){q.fillStyle=col[region(i,j)];q.fillRect(X(i*240),Y(j*240),S+1,S+1)}
-q.strokeStyle='#3fa0d0';q.lineWidth=S*.55;
-for(let n=Math.floor((p.y-h/2/k)/960)-1;n<2&&n<=(p.y+h/2/k)/960;n++){q.beginPath();for(let u=p.x-w/2/k-60;u<p.x+w/2/k+90;u+=60)q.lineTo(X(u),Y(riverY(u,n)));q.stroke()}
-const mark=(u,v,c2,r)=>{q.fillStyle=c2;q.beginPath();q.arc(u,v,r,0,7);q.fill();q.lineWidth=2;q.strokeStyle='#fff';q.stroke()};
-q.strokeStyle='#333';for(let n=-9;n<=9;n++)for(const v of[true,false]){if(!v&&n*720>1920)continue;q.lineWidth=n?2:6;q.beginPath();
-const c0=v?p.y:p.x,half=(v?h:w)/2/k;for(let t=c0-half;t<c0+half+60;t+=60){const c=v&&n?Math.min(t,1920):t,o=n*720+bend(n,c);q.lineTo(X(v?o:c),Y(v?c:o))}q.stroke()}
-cops.forEach(o=>mark(X(o.x),Y(o.y),'#1b4fd1',5));mark(w/2,h/2,'#ff4d4d',8);
-q.font='bold 14px system-ui';q.textAlign='center';q.lineWidth=4;q.strokeStyle='#1d2440';q.fillStyle='#fff';
-for(const [t,i,j] of[['Lantern City',0,-1],['Green Valley',-6,0],['Dust Flats',6,0],['Grey Peaks',0,-7],['Sunset Beach',0,5],['Open Sea',0,10],['You',p.x/240,p.y/240+.8]]){const u=X(i*240),v=Y(j*240);q.strokeText(t,u,v);q.fillText(t,u,v)}}
-function closeMap(){$('map').style.display='none';if(back)resume();back=false}
-$('mp').onclick=$('mb').onclick=openMap;$('mx').onclick=closeMap;
-addEventListener('keydown',e=>{if(e.key.toLowerCase()=='m')$('map').style.display=='none'?openMap():closeMap()});
 let brake=false;
 $('br').onpointerdown=()=>brake=true;$('br').onpointerup=$('br').onpointercancel=$('br').onlostpointercapture=()=>brake=false;
 for(const n of['keydown','keyup'])addEventListener(n,e=>{if(e.key==' '&&run&&!paused)e.preventDefault()});
-function start(){brake=false;$('mp').style.display='block';$('pz').style.display='block';p={x:0,y:0,a:-Math.PI/2};cops=[];bits=[];time=0;score=0;spawn=1;run=true;cancelAnimationFrame(raf);$('menu').style.background=$('menu').style.alignContent='';engine(true);last=performance.now();$('menu').style.display='none';raf=requestAnimationFrame(loop)}
+function start(){brake=false;$('pz').style.display='block';p={x:0,y:0,a:-Math.PI/2};cops=[];bits=[];time=0;score=0;spawn=1;run=true;cancelAnimationFrame(raf);$('menu').style.background=$('menu').style.alignContent='';engine(true);last=performance.now();$('menu').style.display='none';raf=requestAnimationFrame(loop)}
 $('b').onclick=()=>paused?resume():start();
 function boom(o){beep(90,.5,'square');for(let i=0;i<18;i++)bits.push({x:o.x,y:o.y,vx:(Math.random()-.5)*260,vy:(Math.random()-.5)*260,l:.7})}
 function car(o,body,police,monster){x.save();x.translate(o.x,o.y);x.rotate(o.a);
@@ -221,7 +202,7 @@ if(!a.dead&&!b.dead&&Math.hypot(a.x-b.x,a.y-b.y)<26){a.dead=b.dead=true;boom(a);
 const wreck=t=>{wrecked.add(t.id);cops.push({x:t.x,y:t.y,a:t.a,dead:true,col:t.col})};
 for(const o of [...cops]){if(o.dead)continue;if(inWater(o)){o.dead=o.sunk=true;boom(o);continue}const t=hitCar(o);if(t||hitWall(o)){o.dead=true;boom(o);if(t)wreck(t)}}
 if(run){if(inWater(p)){p.sunk=true;run=false}else if(hitWall(p))run=false;else{const t=time>2&&hitCar(p);if(t){wreck(t);run=false}}}
-if(!run){$('pz').style.display=$('mp').style.display='none';engine(false);boom(p);fog=2.2;const n=Math.floor(score),was=level();save.total+=n;store();if(n>best){best=n;try{localStorage.setItem('chaseBest',n)}catch(e){}}
+if(!run){$('pz').style.display='none';engine(false);boom(p);fog=2.2;const n=Math.floor(score),was=level();save.total+=n;store();if(n>best){best=n;try{localStorage.setItem('chaseBest',n)}catch(e){}}
 setTimeout(()=>{$('t').textContent=p.sunk?'Drowned!':'Busted!';$('m').textContent='Score '+n+'. Best '+best+'. Level '+level()+(level()>was?'. Level up!':'.');show('main');$('b').textContent='Play again';$('menu').style.background='linear-gradient(#0000 45%,#1d2440ee 75%)';$('menu').style.alignContent='end';$('menu').style.display='grid'},1800)}
 }
 bits.forEach(b=>{b.x+=b.vx*d;b.y+=b.vy*d;b.l-=d});bits=bits.filter(b=>b.l>0);
